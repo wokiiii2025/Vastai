@@ -28,4 +28,6 @@ MINIMAX_VIDEO_VAE=minimax_h3_video_vae_fp16.safetensors
 MINIMAX_AUDIO_VAE=minimax_h3_audio_vae_fp32.safetensors
 ```
 
-这与现有部署可能使用的 PinkCherry 基模及代码内默认文件名不同；不会自动修改 API 配置，也不会安装可选的 `M3_Unlocked_V3.1_B.safetensors` 内容 LoRA。实际效果不等同于 PinkCherry。NVFP4 支持取决于 GPU、PyTorch 和 ComfyUI 版本；必须按硬件选择兼容环境。工作流的 KJNodes SageAttention `auto` 需要单独配置兼容的 SageAttention 和 CUDA 环境；本脚本不自动安装该包。VideoHelperSuite 视频输出还需系统 FFmpeg。安装节点依赖会修改指定的 ComfyUI Python 环境，请事先备份。尚未在目标 GPU 上执行端到端推理验证。
+默认还会安装内容 LoRA `M3_Unlocked_V3.1_B.safetensors`，视频 API 可用 `lora=m3-unlocked-v3.1-b` 选择；它默认不启用。文件使用 [CivArchive 收录](https://civarchive.com/sha256/4aaf4a605d79a42f69507ab23268d6d19faad7b455f037592b140f10f7ae6744)的第三方 Hugging Face 镜像，下载后校验大小及 SHA-256。
+
+官方基模与现有部署可能使用的 PinkCherry 基模及代码内默认文件名不同；脚本不会自动修改 API 配置，实际效果不等同于 PinkCherry。NVFP4 支持取决于 GPU、PyTorch 和 ComfyUI 版本；必须按硬件选择兼容环境。工作流的 KJNodes SageAttention `auto` 需要单独配置兼容的 SageAttention 和 CUDA 环境；本脚本不自动安装该包。VideoHelperSuite 视频输出还需系统 FFmpeg。安装节点依赖会修改指定的 ComfyUI Python 环境，请事先备份。尚未在目标 GPU 上执行端到端推理验证。
