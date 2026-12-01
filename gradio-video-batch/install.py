@@ -70,28 +70,28 @@ def install_model(root, item, dry_run):
         print('  将下载', item['url'])
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
-    temp = dest.with_name(dest.name + '.part')
-    if temp.exists() and not temp.is_file():
-        raise RuntimeError(f'临时路径不是文件: {temp}')
-    partial_size = temp.stat().st_size if temp.exists() else 0
-    if partial_size > item['size']:
-        raise RuntimeError(f'临时文件超过预期大小，请检查后手动删除: {temp}')
-    if partial_size == item['size']:
-        if not valid(temp, item):
-            raise RuntimeError(f'完整临时文件校验失败，请检查后手动删除: {temp}')
-        print('  已有完整临时文件，校验通过')
-    else:
-        if partial_size:
-            print(f'  从 {partial_size} / {item["size"]} 字节继续下载', flush=True)
-        # curl rejects HTTP servers that ignore the requested Range rather than
-        # appending a second copy. The final SHA-256 protects against stale data.
-        run('curl', '--fail', '--location', '--retry', '3', '--continue-at', '-', '--output', temp, item['url'])
-        if not valid(temp, item):
-            raise RuntimeError(f'下载文件校验失败，保留临时文件供排查: {temp}')
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError as exc:
+        raise RuntimeError('缺少 huggingface_hub：请先运行 python3 -m pip install "huggingface_hub>=0.27,<2"') from exc
+    from urllib.parse import urlsplit, unquote
+    url = urlsplit(item['url'])
+    parts = url.path.strip('/').split('/')
+    if url.scheme != 'https' or url.netloc != 'huggingface.co' or len(parts) < 5 or parts[2] != 'resolve':
+        raise RuntimeError(f'不支持的 Hugging Face 地址: {item["url"]}')
+    repo_id = '/'.join(parts[:2])
+    revision = unquote(parts[3])
+    filename = '/'.join(unquote(part) for part in parts[4:])
+    # Use a dedicated per-repository staging directory on the destination filesystem.
+    # huggingface_hub keeps its own resumable .incomplete files there.
+    stage = root / '.gradio-video-batch-hf' / hashlib.sha256(repo_id.encode()).hexdigest()[:16]
+    downloaded = Path(hf_hub_download(repo_id=repo_id, filename=filename, revision=revision, local_dir=stage))
+    if not valid(downloaded, item):
+        raise RuntimeError(f'下载文件校验失败，保留供排查: {downloaded}')
     if dest.exists():
         raise RuntimeError(f'下载期间目标已出现，不覆盖: {dest}')
-    os.link(temp, dest)  # atomic no-clobber on the same filesystem
-    temp.unlink()
+    os.link(downloaded, dest)  # atomic no-clobber on the same filesystem
+    downloaded.unlink()
     print('  校验通过')
 
 

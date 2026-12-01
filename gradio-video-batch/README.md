@@ -9,12 +9,13 @@
 ```bash
 git clone https://github.com/wokiiii2025/Vastai.git
 cd Vastai
+python3 -m pip install 'huggingface_hub>=0.27,<2'
 python3 gradio-video-batch/install.py
 ```
 
-需要 Python 3.8+、Git、curl、足够的磁盘空间和可访问 GitHub/Hugging Face 的网络。模型合计约 30.3 GiB（32.5 GB），需预留下载及运行所需额外空间；按各模型许可证和站点要求使用。首次运行会安装第三方自定义节点、执行其 Python 依赖安装，请事先审核源码和依赖。
+需要 Python 3.9+、Git、`huggingface_hub`、足够的磁盘空间和可访问 GitHub/Hugging Face 的网络。模型合计约 30.3 GiB（32.5 GB），需预留下载及运行所需额外空间；按各模型许可证和站点要求使用。首次运行会安装第三方自定义节点、执行其 Python 依赖安装，请事先审核源码和依赖。
 
-脚本会检查正在运行的 ComfyUI 进程及常见安装位置；如果找到多个实例，会停止并要求明确指定。**模型统一安装到选定 ComfyUI 根目录的 `models/`**，不解析 `extra_model_paths.yaml`。已有同名模型必须通过清单中的大小与 SHA-256 校验，否则停止且不覆盖。下载使用 curl 从 Hugging Face 获取文件，先写入 `.part`；中断后重新运行同一命令即可从断点续传，完整文件通过 SHA-256 校验后才发布。若临时文件过大或完整但校验失败，脚本会停止并提示；确认无误后可手动删除对应 `.part` 重新下载。服务器不支持 Range 续传时 curl 会报错，不会静默拼接错误内容。
+脚本会检查正在运行的 ComfyUI 进程及常见安装位置；如果找到多个实例，会停止并要求明确指定。**模型统一安装到选定 ComfyUI 根目录的 `models/`**，不解析 `extra_model_paths.yaml`。已有同名模型必须通过清单中的大小与 SHA-256 校验，否则停止且不覆盖。下载调用官方 `huggingface_hub.hf_hub_download`，由官方库在 `models/.gradio-video-batch-hf/` 管理缓存和未完成文件，重新运行可恢复未完成下载。下载完成后额外校验大小和 SHA-256，通过后才原子放入模型目录。校验失败会保留文件供排查，不覆盖目标；旧版 curl 下载的 `.part` 不会自动迁移或删除。可使用官方支持的 `HF_TOKEN` 环境变量或 `hf auth login` 登录，但不要把令牌写入脚本。
 
 已有同名节点目录会原样保留（不更新、不重置，也不保证其版本兼容）；新克隆的节点固定在当前环境中使用的提交。节点自带的 `requirements.txt` 会通过 pip 安装；这可能改变 ComfyUI 的 Python 依赖。安装器只尝试常见虚拟环境位置，不确定时请明确指定：
 
