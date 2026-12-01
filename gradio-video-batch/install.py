@@ -71,11 +71,23 @@ def install_model(root, item, dry_run):
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     temp = dest.with_name(dest.name + '.part')
-    # curl uses a partial file, follows redirects, and never publishes it before verification.
-    # Do not resume automatically: servers that ignore Range can corrupt partial files.
-    run('curl', '--fail', '--location', '--retry', '3', '--output', temp, item['url'])
-    if not valid(temp, item):
-        raise RuntimeError(f'下载文件校验失败，保留临时文件供排查: {temp}')
+    if temp.exists() and not temp.is_file():
+        raise RuntimeError(f'临时路径不是文件: {temp}')
+    partial_size = temp.stat().st_size if temp.exists() else 0
+    if partial_size > item['size']:
+        raise RuntimeError(f'临时文件超过预期大小，请检查后手动删除: {temp}')
+    if partial_size == item['size']:
+        if not valid(temp, item):
+            raise RuntimeError(f'完整临时文件校验失败，请检查后手动删除: {temp}')
+        print('  已有完整临时文件，校验通过')
+    else:
+        if partial_size:
+            print(f'  从 {partial_size} / {item["size"]} 字节继续下载', flush=True)
+        # curl rejects HTTP servers that ignore the requested Range rather than
+        # appending a second copy. The final SHA-256 protects against stale data.
+        run('curl', '--fail', '--location', '--retry', '3', '--continue-at', '-', '--output', temp, item['url'])
+        if not valid(temp, item):
+            raise RuntimeError(f'下载文件校验失败，保留临时文件供排查: {temp}')
     if dest.exists():
         raise RuntimeError(f'下载期间目标已出现，不覆盖: {dest}')
     os.link(temp, dest)  # atomic no-clobber on the same filesystem
