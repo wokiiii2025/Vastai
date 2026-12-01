@@ -78,6 +78,10 @@ ComfyUI 相关功能默认面向 Vast.ai 常见目录：
 - 保留 Vast.ai 原有启动文件和启动参数
 - 按原方式重启并验证日志
 
+## Gradio-Video-Batch 工作流安装器
+
+如需准备 Gradio-Video-Batch 默认视频工作流所需的模型与自定义节点，请使用独立的 [安装器说明](gradio-video-batch/README.md)。
+
 ## ComfyUI 模型下载
 
 所有 ComfyUI 模型下载都会自动跳过已存在的目标文件。

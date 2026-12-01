@@ -1,0 +1,20 @@
+{
+  "models": [
+    {"path": "clip_vision/clip_vision_h.safetensors", "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors", "size": 1264219396, "sha256": "64a7ef761bfccbadbaa3da77366aac4185a6c58fa5de5f589b42a65bcc21f161"},
+    {"path": "vae/wan_2.1_vae.safetensors", "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors", "size": 253815318, "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"},
+    {"path": "text_encoders/nsfw_wan_umt5-xxl_fp8_scaled.safetensors", "url": "https://huggingface.co/NSFW-API/NSFW-Wan-UMT5-XXL/resolve/main/nsfw_wan_umt5-xxl_fp8_scaled.safetensors", "size": 6735887993, "sha256": "a484bb9739a8d4020ca6f072b5b7329cf13e352b06985497c1f7f81ea98a45c5"},
+    {"path": "diffusion_models/GGUF/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf", "url": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf", "size": 10792055296, "sha256": "163e9e5ae7ff83a4598d55242c767384be8909749dc07240d388a24838e8bac6"},
+    {"path": "diffusion_models/GGUF/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf", "url": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf", "size": 10792055296, "sha256": "c5affcba15576959fa6d63c18261275b6407c3edd5ad3d8ab1c420e96f9d05d0"},
+    {"path": "loras/lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank128_bf16.safetensors", "url": "https://huggingface.co/RunningHubAI/rh-lightx2v-i2v-14b-480p-cfg-step-distill-rank128-lora/resolve/main/lightx2v_I2V_14B_480p_cfg_step_distill_rank128_bf16.safetensors", "size": 1466506280, "sha256": "5c324ada09cfa447844f5d9a57240463a515de38270ef40c7513d74be3e64e72"},
+    {"path": "loras/WAN2.2/NSFW-22-H-e8.safetensors", "url": "https://huggingface.co/yeqiu168182/NSFW-22-H-e8/resolve/main/NSFW-22-H-e8.safetensors", "size": 613516752, "sha256": "34e2144d3cd65360f97d09ccbe03e1c39a096df6c9234af5fe3899d1b63cda39"},
+    {"path": "loras/WAN2.2/NSFW-22-L-e8.safetensors", "url": "https://huggingface.co/yeqiu168182/NSFW-22-L-e8/resolve/main/NSFW-22-L-e8.safetensors", "size": 613516752, "sha256": "d6b783742f4d5fd63a0223ae1d5bf64fc995a6b408480ac2a00528ae0d4146db"}
+  ],
+  "nodes": [
+    {"name": "ComfyUI-GGUF", "url": "https://github.com/city96/ComfyUI-GGUF.git", "revision": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a"},
+    {"name": "ComfyUI-GGUF-VLM", "url": "https://github.com/walke2019/ComfyUI-GGUF-VLM.git", "revision": "bff40475e82d785602370b7d3cf49242e91b7883"},
+    {"name": "ComfyUI-KJNodes", "url": "https://github.com/kijai/ComfyUI-KJNodes.git", "revision": "3775437db9f8ab0cca54d1afc79d589a9a27feb7"},
+    {"name": "ComfyUI-Easy-Use", "url": "https://github.com/yolain/ComfyUI-Easy-Use.git", "revision": "f141539dfea4e69ac742967d5380cf97d60c007d"},
+    {"name": "ComfyUI-Custom-Scripts", "url": "https://github.com/pythongosssss/ComfyUI-Custom-Scripts.git", "revision": "609f3afaa74b2f88ef9ce8d939626065e3247469"},
+    {"name": "ComfyUI-VideoHelperSuite", "url": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git", "revision": "775ae691ecbab6a6d09a2c186f95d130cf8a10d3"}
+  ]
+}
