@@ -6,7 +6,8 @@ usage() {
     cat <<'HELP'
 Usage: bash install.sh [--plan] [--comfyui-dir DIR] [--optional NAME]... [--optional-only]
 
-Install the Qwen-Image-2.1 models and rgthree custom nodes for the image API.
+Install Qwen-Image-2.1 and MiniMax H3 models and custom nodes.
+Use --qwen-only or --minimax-only to select one workflow.
 Use --models-only, --nodes-only, --skip-deps or --python PATH as needed.
 The default includes the two LoRAs enabled by the image-edit workflow.
 The default destination is /workspace/ComfyUI/models. Override it with
@@ -36,6 +37,8 @@ optional_only=false
 models_only=false
 nodes_only=false
 skip_deps=false
+qwen=true
+minimax=true
 comfy_python=""
 declare -A selected=()
 while (( $# )); do
@@ -49,6 +52,8 @@ while (( $# )); do
         --models-only) models_only=true; shift ;;
         --nodes-only) nodes_only=true; shift ;;
         --skip-deps) skip_deps=true; shift ;;
+        --qwen-only) minimax=false; shift ;;
+        --minimax-only) qwen=false; shift ;;
         --python)
             (( $# >= 2 )) && [[ -n "$2" && "$2" != -* ]] || fail '--python requires a path'
             comfy_python="$2"; shift 2 ;;
@@ -68,6 +73,8 @@ if "$optional_only" && [[ -z "${selected[*]-}" ]]; then
     fail '--optional-only requires at least one --optional NAME'
 fi
 
+if ! "$qwen" && ! "$minimax"; then fail '--qwen-only and --minimax-only conflict'; fi
+if ! "$qwen" && [[ ${#selected[@]} -gt 0 ]]; then fail '--optional selects Qwen models; cannot combine with --minimax-only'; fi
 if "$models_only" && "$nodes_only"; then fail '--models-only and --nodes-only conflict'; fi
 if "$nodes_only" && "$optional_only"; then fail '--nodes-only and --optional-only conflict'; fi
 models_dir="$comfyui_dir/models"
@@ -195,7 +202,7 @@ process_model() {
     fi
 }
 
-if ! "$optional_only" && ! "$nodes_only"; then
+if "$qwen" && ! "$optional_only" && ! "$nodes_only"; then
     while IFS='|' read -r relative_path bytes digest url; do
         process_model "$relative_path" "$bytes" "$digest" "$url"
     done <<'MODELS'
@@ -211,6 +218,18 @@ loras/qwen-image-2.1_penis_coachbate_preview1.safetensors|159436160|0f79fae880ba
 MODELS
 fi
 
+if "$minimax" && ! "$optional_only" && ! "$nodes_only"; then
+    while IFS='|' read -r relative_path bytes digest url; do
+        process_model "$relative_path" "$bytes" "$digest" "$url"
+    done <<'MINIMAX_MODELS'
+diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors|20970379616|e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a|https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors
+text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors|15687142551|35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6|https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+vae/minimax_h3_video_vae_fp16.safetensors|5207808496|7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522|https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/vae/minimax_h3_video_vae_fp16.safetensors
+vae/minimax_h3_audio_vae_fp32.safetensors|605254808|8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48|https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/vae/minimax_h3_audio_vae_fp32.safetensors
+loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors|1956193000|2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e|https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors
+MINIMAX_MODELS
+fi
+
 while IFS='|' read -r name relative_path bytes digest url; do
     if ! "$nodes_only" && [[ -n "${selected[$name]-}" ]]; then
         process_model "$relative_path" "$bytes" "$digest" "$url"
@@ -222,16 +241,17 @@ coachbate-lora|loras/qwen-image-2.1_penis_coachbate_preview1.safetensors|1594361
 OPTIONAL_MODELS
 
 if ! "$models_only" && ! "$optional_only"; then
-    node="$comfyui_dir/custom_nodes/rgthree-comfy"
-    revision=bc48c6aaeca87bedbc14245d89f9bc6be37a630e
-    printf 'Custom node: %s (rgthree-comfy %s)\n' "$node" "$revision"
+    while IFS='|' read -r name url revision; do
+    if [[ "$name" != rgthree-comfy ]] && ! "$minimax"; then continue; fi
+    node="$comfyui_dir/custom_nodes/$name"
+    printf 'Custom node: %s (%s)\n' "$node" "$revision"
     if ! "$plan"; then
         command -v git >/dev/null || fail 'git is required for custom nodes'
         if [[ -e "$node" || -L "$node" ]]; then
             printf 'Existing node preserved; compatibility not verified: %s\n' "$node"
         else
             mkdir -p -- "$comfyui_dir/custom_nodes"
-            git clone --no-checkout https://github.com/rgthree/rgthree-comfy.git "$node"
+            git clone --no-checkout "$url" "$node"
             git -C "$node" checkout --detach "$revision"
         fi
         if ! "$skip_deps" && [[ -f "$node/requirements.txt" ]]; then
@@ -244,7 +264,19 @@ if ! "$models_only" && ! "$optional_only"; then
             "$comfy_python" -m pip install -r "$node/requirements.txt"
         fi
     fi
+    done <<'NODES'
+rgthree-comfy|https://github.com/rgthree/rgthree-comfy.git|bc48c6aaeca87bedbc14245d89f9bc6be37a630e
+ComfyUI-KJNodes|https://github.com/kijai/ComfyUI-KJNodes.git|3775437db9f8ab0cca54d1afc79d589a9a27feb7
+ComfyUI-VideoHelperSuite|https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git|775ae691ecbab6a6d09a2c186f95d130cf8a10d3
+NODES
+fi
+if "$minimax" && ! "$optional_only"; then
+    printf '%s\n' 'MiniMax API configuration (set in API environment, then restart API):' \
+        'MINIMAX_UNET=minimax_h3_fl2va_pruned_int8_convrot.safetensors' \
+        'MINIMAX_CLIP=qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors' \
+        'MINIMAX_VIDEO_VAE=minimax_h3_video_vae_fp16.safetensors' \
+        'MINIMAX_AUDIO_VAE=minimax_h3_audio_vae_fp32.safetensors'
 fi
 if ! "$plan"; then
-    printf 'Done. Restart ComfyUI after installing nodes. The MiniMax video workflow is not included.\n'
+    printf 'Done. Restart ComfyUI after installing nodes. See README for MiniMax compatibility requirements.\n'
 fi
