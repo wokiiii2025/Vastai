@@ -3,8 +3,8 @@
 在 Vast.ai 的**已有 ComfyUI** 主机执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/wokiiii2025/Vastai/main/qwen21-openai-image-api/install.sh -o /tmp/qwen21-install.sh
-bash /tmp/qwen21-install.sh --comfyui-dir /workspace/ComfyUI --python /path/to/comfyui/python
+curl -fsSL https://raw.githubusercontent.com/wokiiii2025/Vastai/main/qwen-image-2.1-minimax-h3/install.sh -o /tmp/qwen-image-2.1-minimax-h3-install.sh
+bash /tmp/qwen-image-2.1-minimax-h3-install.sh --comfyui-dir /workspace/ComfyUI --python /path/to/comfyui/python
 ```
 
 请先检查脚本并根据实际环境替换路径。默认安装 Qwen 图像和 MiniMax H3 视频模型，以及固定版本的 rgthree、KJNodes、VideoHelperSuite；完成后重启 ComfyUI。需要支持 Qwen 2.1 和 MiniMax H3 的较新 ComfyUI；本脚本不会更新 ComfyUI。已有节点原样保留，不保证版本兼容。已有模型按大小与 SHA-256 校验，不覆盖不匹配的文件。下载支持断点续传；模型合计约 70 GiB，需留出充足空间。

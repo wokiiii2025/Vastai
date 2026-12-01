@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the Qwen-Image-2.1 model files for an existing Vast.ai ComfyUI.
+# Install Qwen-Image-2.1 and MiniMax H3 assets for an existing Vast.ai ComfyUI.
 set -euo pipefail
 
 usage() {

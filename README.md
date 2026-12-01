@@ -82,6 +82,10 @@ ComfyUI 相关功能默认面向 Vast.ai 常见目录：
 
 如需准备 Gradio-Video-Batch 默认视频工作流所需的模型与自定义节点，请使用独立的 [安装器说明](gradio-video-batch/README.md)。
 
+## Qwen-Image-2.1 与 MiniMax H3 工作流安装器
+
+图像及视频工作流所需的模型和自定义节点，请参阅 [安装器说明](qwen-image-2.1-minimax-h3/README.md)。
+
 ## ComfyUI 模型下载
 
 所有 ComfyUI 模型下载都会自动跳过已存在的目标文件。
