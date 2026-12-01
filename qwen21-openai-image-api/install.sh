@@ -6,7 +6,9 @@ usage() {
     cat <<'HELP'
 Usage: bash install.sh [--plan] [--comfyui-dir DIR] [--optional NAME]... [--optional-only]
 
-Install the Qwen-Image-2.1 checkpoint, two text encoders, VAE, and three LoRAs (~28.3 GiB).
+Install the Qwen-Image-2.1 models and rgthree custom nodes for the image API.
+Use --models-only, --nodes-only, --skip-deps or --python PATH as needed.
+The default includes the two LoRAs enabled by the image-edit workflow.
 The default destination is /workspace/ComfyUI/models. Override it with
 COMFYUI_DIR or --comfyui-dir. Set HF_TOKEN if Hugging Face requires authentication.
 Civitai downloads prompt for a hidden API token when needed.
@@ -31,6 +33,10 @@ fail() {
 comfyui_dir="${COMFYUI_DIR:-/workspace/ComfyUI}"
 plan=false
 optional_only=false
+models_only=false
+nodes_only=false
+skip_deps=false
+comfy_python=""
 declare -A selected=()
 while (( $# )); do
     case "$1" in
@@ -39,7 +45,13 @@ while (( $# )); do
             comfyui_dir="$2"
             shift 2
             ;;
-        --plan) plan=true; shift ;;
+        --plan|--dry-run) plan=true; shift ;;
+        --models-only) models_only=true; shift ;;
+        --nodes-only) nodes_only=true; shift ;;
+        --skip-deps) skip_deps=true; shift ;;
+        --python)
+            (( $# >= 2 )) && [[ -n "$2" && "$2" != -* ]] || fail '--python requires a path'
+            comfy_python="$2"; shift 2 ;;
         --optional)
             case "${2:-}" in
                 vagina-lora|fineview-int8c|coachbate-lora) selected["$2"]=yes ;;
@@ -56,6 +68,8 @@ if "$optional_only" && [[ -z "${selected[*]-}" ]]; then
     fail '--optional-only requires at least one --optional NAME'
 fi
 
+if "$models_only" && "$nodes_only"; then fail '--models-only and --nodes-only conflict'; fi
+if "$nodes_only" && "$optional_only"; then fail '--nodes-only and --optional-only conflict'; fi
 models_dir="$comfyui_dir/models"
 if ! "$plan"; then
     [[ -d "$comfyui_dir" ]] || fail "ComfyUI directory not found: $comfyui_dir (use --comfyui-dir)"
@@ -181,7 +195,7 @@ process_model() {
     fi
 }
 
-if ! "$optional_only"; then
+if ! "$optional_only" && ! "$nodes_only"; then
     while IFS='|' read -r relative_path bytes digest url; do
         process_model "$relative_path" "$bytes" "$digest" "$url"
     done <<'MODELS'
@@ -192,11 +206,13 @@ text_encoders/qwen3.5_9b_uncensored_int8_convrot.safetensors|12341908719|273a012
 vae/qwen_image_2.1_vae_bf16.safetensors|675509688|bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9|https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/vae/qwen_image_2.1_vae_bf16.safetensors
 loras/qwen_image_2.1_lightning_4step.safetensors|67144280|53c69320d4163da51032f90275074028cb098556039c72b45f8dce9f0f9e34a3|https://huggingface.co/lightx2v/Qwen-Image-2.1-Lightning/resolve/6b0a1176327c01522a44276c5da67331a025b6fc/pytorch_lora_weights.safetensors
 loras/Qwen-Image-2.1 NSFW Image Edit.safetensors|83943552|9c143cbfe7b016efdce7499506c02d0bfa1842ae6524bb64e05888f2e325e67a|https://huggingface.co/mpasila/Qwen-Image-2.1-LoRAs/resolve/401c3423daed3d678eb7bb6477eb695ba0a01f4d/Qwen-Image-2.1%20NSFW%20Image%20Edit.safetensors
+loras/pussyV2.safetensors|83943904|403121922c6dd013504e126baafa42e5afee49d85422c0cd122b29696063fa61|https://civitai.com/api/download/models/3377365?fileId=3265734
+loras/qwen-image-2.1_penis_coachbate_preview1.safetensors|159436160|0f79fae880ba2b89960676e036dfee1fea6020f7acbf6d1a333dc14b477cdeeb|https://civitai.com/api/download/models/3344536?fileId=3232190
 MODELS
 fi
 
 while IFS='|' read -r name relative_path bytes digest url; do
-    if [[ -n "${selected[$name]-}" ]]; then
+    if ! "$nodes_only" && [[ -n "${selected[$name]-}" ]]; then
         process_model "$relative_path" "$bytes" "$digest" "$url"
     fi
 done <<'OPTIONAL_MODELS'
@@ -205,6 +221,30 @@ fineview-int8c|diffusion_models/REDQW21-UNLOCKED-v2-INT8C-ComfyMCP-builtwithqwen
 coachbate-lora|loras/qwen-image-2.1_penis_coachbate_preview1.safetensors|159436160|0f79fae880ba2b89960676e036dfee1fea6020f7acbf6d1a333dc14b477cdeeb|https://civitai.com/api/download/models/3344536?fileId=3232190
 OPTIONAL_MODELS
 
+if ! "$models_only" && ! "$optional_only"; then
+    node="$comfyui_dir/custom_nodes/rgthree-comfy"
+    revision=bc48c6aaeca87bedbc14245d89f9bc6be37a630e
+    printf 'Custom node: %s (rgthree-comfy %s)\n' "$node" "$revision"
+    if ! "$plan"; then
+        command -v git >/dev/null || fail 'git is required for custom nodes'
+        if [[ -e "$node" || -L "$node" ]]; then
+            printf 'Existing node preserved; compatibility not verified: %s\n' "$node"
+        else
+            mkdir -p -- "$comfyui_dir/custom_nodes"
+            git clone --no-checkout https://github.com/rgthree/rgthree-comfy.git "$node"
+            git -C "$node" checkout --detach "$revision"
+        fi
+        if ! "$skip_deps" && [[ -f "$node/requirements.txt" ]]; then
+            if [[ -z "$comfy_python" ]]; then
+                for candidate in "$comfyui_dir/.venv/bin/python" "$comfyui_dir/../comfyui-venv/bin/python" "$comfyui_dir/../venv/bin/python" /venv/main/bin/python; do
+                    if [[ -x "$candidate" ]]; then comfy_python="$candidate"; break; fi
+                done
+            fi
+            [[ -n "$comfy_python" && -x "$comfy_python" ]] || fail 'Cannot identify ComfyUI Python; use --python PATH or --skip-deps'
+            "$comfy_python" -m pip install -r "$node/requirements.txt"
+        fi
+    fi
+fi
 if ! "$plan"; then
-    printf 'Qwen-Image-2.1 model files are ready in %s\n' "$models_dir"
+    printf 'Done. Restart ComfyUI after installing nodes. The MiniMax video workflow is not included.\n'
 fi
