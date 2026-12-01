@@ -4,16 +4,21 @@
 
 ## 使用
 
-在 Vast.ai 服务器上克隆本仓库后运行：
+在 Vast.ai 服务器直接运行（一键入口下载本目录的安装器与模型清单；执行前可在仓库中审阅）：
 
 ```bash
-git clone https://github.com/wokiiii2025/Vastai.git
-cd Vastai
-python3 -m pip install 'huggingface_hub>=0.27,<2'
-python3 gradio-video-batch/install.py
+bash <(curl -fsSL https://raw.githubusercontent.com/wokiiii2025/Vastai/main/gradio-video-batch/install.sh)
 ```
 
-需要 Python 3.9+、Git、`huggingface_hub`、足够的磁盘空间和可访问 GitHub/Hugging Face 的网络。模型合计约 30.3 GiB（32.5 GB），需预留下载及运行所需额外空间；按各模型许可证和站点要求使用。首次运行会安装第三方自定义节点、执行其 Python 依赖安装，请事先审核源码和依赖。
+指定 ComfyUI 目录和其 Python 环境：
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/wokiiii2025/Vastai/main/gradio-video-batch/install.sh) --comfyui-dir /workspace/ComfyUI --python /workspace/comfyui-venv/bin/python
+```
+
+也可先克隆仓库，运行 `bash gradio-video-batch/install.sh`。如果系统 Python 缺少官方库，入口会在 `~/.cache/gradio-video-batch-installer/venv` 建立隔离环境并安装 `huggingface_hub`，不会往 ComfyUI 环境安装它。可用 `GRADIO_INSTALL_VENV` 指定该环境的位置。只运行 `--dry-run` 或 `--nodes-only` 时不会安装 Hugging Face 库。
+
+需要 Bash、curl、Python 3.9+、Git、足够的磁盘空间和可访问 GitHub/Hugging Face 的网络。若系统 Python 没有 `huggingface_hub`，还需要 `python3-venv` 和 pip 以创建隔离环境。模型合计约 30.3 GiB（32.5 GB），需预留下载及运行所需额外空间；按各模型许可证和站点要求使用。首次运行会安装第三方自定义节点、执行其 Python 依赖安装，请事先审核源码和依赖。
 
 脚本会检查正在运行的 ComfyUI 进程及常见安装位置；如果找到多个实例，会停止并要求明确指定。**模型统一安装到选定 ComfyUI 根目录的 `models/`**，不解析 `extra_model_paths.yaml`。已有同名模型必须通过清单中的大小与 SHA-256 校验，否则停止且不覆盖。下载调用官方 `huggingface_hub.hf_hub_download`，由官方库在 `models/.gradio-video-batch-hf/` 管理缓存和未完成文件，重新运行可恢复未完成下载。下载完成后额外校验大小和 SHA-256，通过后才原子放入模型目录。校验失败会保留文件供排查，不覆盖目标；旧版 curl 下载的 `.part` 不会自动迁移或删除。可使用官方支持的 `HF_TOKEN` 环境变量或 `hf auth login` 登录，但不要把令牌写入脚本。
 
